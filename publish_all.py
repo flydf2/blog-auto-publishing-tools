@@ -34,7 +34,13 @@ if driver_type == 'chrome':
     # 创建Chrome选项，重用现有的浏览器实例
     options = selenium.webdriver.chrome.options.Options()
     options.page_load_strategy = 'normal'  # 设置页面加载策略为'normal' 默认值, 等待所有资源下载,
-    options.add_experimental_option('debuggerAddress', debugger_address)
+    
+    # 添加用户数据目录，保存登录状态
+    user_data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'user_data')
+    options.add_argument(f'--user-data-dir={user_data_dir}')
+    
+    if debugger_address:
+        options.add_experimental_option('debuggerAddress', debugger_address)
     # 使用服务和选项初始化WebDriver
     driver = webdriver.Chrome(service=service, options=options)
 elif driver_type == 'firefox':
@@ -45,6 +51,11 @@ elif driver_type == 'firefox':
     # 创建firefox选项，重用现有的浏览器实例
     options = selenium.webdriver.firefox.options.Options()
     options.page_load_strategy = 'normal'  # 设置页面加载策略为'normal' 默认值, 等待所有资源下载,
+    
+    # 添加用户数据目录，保存登录状态
+    profile_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'firefox_profile')
+    options.add_argument(f'--profile={profile_dir}')
+    
     driver = webdriver.Firefox(service=service, options=options)
 
 driver.implicitly_wait(10)  # 设置隐式等待时间为15秒
@@ -86,8 +97,8 @@ def publish_to_all_platforms(driver, content=None):
     for platform in all_sites:
         if platform in common_config['enable'] and common_config['enable'][platform]:
             publish_to_platform(platform, driver, content)
-    # 在需要的时候关闭浏览器，不要关闭浏览器进程
-    driver.quit()
+    # 不关闭浏览器，保持登录状态
+    # driver.quit()
 
 
 def save_last_published_file_name(filename):

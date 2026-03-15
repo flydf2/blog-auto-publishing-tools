@@ -118,22 +118,73 @@ def remove_truncate_content(content):
 
 # 解析markdown中的front matter的内容
 def parse_front_matter(content_file):
-    metadata = []
+    metadata = {}
     markdown_content = read_file_all_content(content_file)
+    
     # 使用正则表达式匹配Front matter部分
-    # front_matter_pattern = re.compile(r'^---\n(.+?)\n---', re.DOTALL | re.MULTILINE)
     front_matter_pattern = re.compile(r'^---\n(.+?)\n---', re.DOTALL)
     # 搜索并提取Front matter
     front_matter_match = front_matter_pattern.search(markdown_content)
+    
     if front_matter_match:
         # 提取Front matter的内容
         front_matter_content = front_matter_match.group(1)
-        # print(front_matter_content)
         # 使用yaml.safe_load解析YAML内容
-        metadata = yaml.safe_load(front_matter_content)
-        # print(metadata)
+        try:
+            metadata = yaml.safe_load(front_matter_content) or {}
+        except yaml.YAMLError as e:
+            print(f"解析Front matter失败: {e}")
+            metadata = {}
     else:
         print("没有找到Front matter部分。")
+    
+    # 提取文章的主要内容（去除Front matter）
+    content_without_front_matter = remove_front_matter(markdown_content)
+    
+    # 提取文章标题（如果Front matter中没有）
+    if 'title' not in metadata:
+        title_pattern = re.compile(r'^# (.+)$', re.MULTILINE)
+        title_match = title_pattern.search(content_without_front_matter)
+        if title_match:
+            metadata['title'] = title_match.group(1)
+    
+    # 提取文章章节结构
+    sections = []
+    section_pattern = re.compile(r'^## (.+)$', re.MULTILINE)
+    section_matches = section_pattern.findall(content_without_front_matter)
+    for section in section_matches:
+        sections.append(section)
+    if sections:
+        metadata['sections'] = sections
+    
+    # 提取文章标签（如果Front matter中没有）
+    if 'tags' not in metadata:
+        # 尝试从内容中提取标签
+        tag_pattern = re.compile(r'^tags:\s*\[(.*?)\]', re.MULTILINE)
+        tag_match = tag_pattern.search(markdown_content)
+        if tag_match:
+            tags_str = tag_match.group(1)
+            tags = [tag.strip() for tag in tags_str.split(',')]
+            metadata['tags'] = tags
+    
+    # 提取文章分类（如果Front matter中没有）
+    if 'categories' not in metadata:
+        # 尝试从内容中提取分类
+        category_pattern = re.compile(r'^categories:\s*(.*?)$', re.MULTILINE)
+        category_match = category_pattern.search(markdown_content)
+        if category_match:
+            category = category_match.group(1).strip()
+            metadata['categories'] = category
+    
+    # 提取文章日期（如果Front matter中没有）
+    if 'date' not in metadata:
+        # 尝试从内容中提取日期
+        date_pattern = re.compile(r'^date:\s*(.*?)$', re.MULTILINE)
+        date_match = date_pattern.search(markdown_content)
+        if date_match:
+            date = date_match.group(1).strip()
+            metadata['date'] = date
+    
     return metadata
 
 def convert_md_to_html(md_filename, include_footer=True):

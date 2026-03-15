@@ -29,9 +29,6 @@ def mpweixin_publisher(driver,content=None):
     auto_publish = common_config['auto_publish']
 
     # driver.switch_to.window(driver.window_handles[0])
-    # 打开新标签页并切换到新标签页
-    driver.switch_to.new_window('tab')
-
     # 浏览器实例现在可以被重用，进行你的自动化操作
     driver.get(mpweixin_config['site'])
     time.sleep(2)  # 等待2秒

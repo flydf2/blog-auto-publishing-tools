@@ -26,10 +26,13 @@ def csdn_publisher(driver, content=None):
     auto_publish = common_config['auto_publish']
     # 提取markdown文档的front matter内容：
     front_matter = parse_front_matter(common_config['content'])
-    # print("front_matter is :", front_matter)
-
-    # 打开新标签页并切换到新标签页
-    driver.switch_to.new_window('tab')
+    # 打印提取的信息，方便调试
+    print("提取的文章信息:")
+    print(f"标题: {front_matter.get('title', '未找到')}")
+    print(f"日期: {front_matter.get('date', '未找到')}")
+    print(f"标签: {front_matter.get('tags', '未找到')}")
+    print(f"分类: {front_matter.get('categories', '未找到')}")
+    print(f"章节: {front_matter.get('sections', '未找到')}")
 
     # 浏览器实例现在可以被重用，进行你的自动化操作
     driver.get(csdn_config['site'])
@@ -53,6 +56,24 @@ def csdn_publisher(driver, content=None):
     # 将要粘贴的文本内容复制到剪贴板
     pyperclip.copy(file_content)
     action_chains = webdriver.ActionChains(driver)
+    
+    # 处理可能存在的模态窗口
+    try:
+        # 尝试关闭模态窗口
+        close_modal = driver.find_element(By.XPATH, '//div[@class="modal_outer"]//button[@class="modal__close-button"]')
+        close_modal.click()
+        time.sleep(1)
+    except:
+        pass
+    
+    # 再次尝试关闭可能的其他模态窗口
+    try:
+        close_modal = driver.find_element(By.XPATH, '//div[@class="modal"]//button[@class="modal__close-button"]')
+        close_modal.click()
+        time.sleep(1)
+    except:
+        pass
+    
     content = driver.find_element(By.XPATH, '//div[@class="editor"]//div[@class="cledit-section"]')
     content.click()
     time.sleep(2)
@@ -68,6 +89,9 @@ def csdn_publisher(driver, content=None):
     # 文章标签
     if 'tags' in front_matter and front_matter['tags']:
         tags = front_matter['tags']
+        # 确保tags是列表格式
+        if isinstance(tags, str):
+            tags = [tags]
     else:
         tags = csdn_config['tags']
     if tags:
@@ -100,32 +124,56 @@ def csdn_publisher(driver, content=None):
     else:
         summary = common_config['summary']
     if summary:
-        summary_input = driver.find_element(By.XPATH, '//div[@class="desc-box"]//textarea[contains(@placeholder,"摘要：会在推荐、列表等场景外露")]')
-        summary_input.send_keys(summary)
-        time.sleep(2)
+        try:
+            summary_input = driver.find_element(By.XPATH, '//div[@class="desc-box"]//textarea[contains(@placeholder,"摘要：会在推荐、列表等场景外露")]')
+            summary_input.send_keys(summary)
+            time.sleep(2)
+        except:
+            try:
+                # 尝试其他可能的定位方式
+                summary_input = driver.find_element(By.XPATH, '//textarea[contains(@placeholder,"摘要")]')
+                summary_input.send_keys(summary)
+                time.sleep(2)
+            except:
+                pass
 
     # 分类专栏
-    categories = csdn_config['categories']
+    if 'categories' in front_matter and front_matter['categories']:
+        categories = front_matter['categories']
+        # 确保categories是列表格式
+        if isinstance(categories, str):
+            categories = [categories]
+    else:
+        categories = csdn_config['categories']
     if categories:
-        # 先点击新建分类专栏
-        add_category = driver.find_element(By.XPATH, '//div[@id="tagList"]//button[@class="tag__btn-tag" and contains(text(),"新建分类专栏")]')
-        add_category.click()
-        time.sleep(1)
-        for category in categories:
-            category_input = driver.find_element(By.XPATH, f'//input[@type="checkbox" and @value="{category}"]/..')
-            category_input.click()
+        try:
+            # 先点击新建分类专栏
+            add_category = driver.find_element(By.XPATH, '//div[@id="tagList"]//button[@class="tag__btn-tag" and contains(text(),"新建分类专栏")]')
+            add_category.click()
             time.sleep(1)
-        # 点击关闭按钮
-        close_button = driver.find_element(By.XPATH, '//div[@class="tag__options-content"]//button[@class="modal__close-button button" and @title="关闭"]')
-        close_button.click()
-        time.sleep(1)
+            for category in categories:
+                try:
+                    category_input = driver.find_element(By.XPATH, f'//input[@type="checkbox" and @value="{category}"]/..')
+                    category_input.click()
+                    time.sleep(1)
+                except:
+                    pass
+            # 点击关闭按钮
+            close_button = driver.find_element(By.XPATH, '//div[@class="tag__options-content"]//button[@class="modal__close-button button" and @title="关闭"]')
+            close_button.click()
+            time.sleep(1)
+        except:
+            pass
 
     # 可见范围
     visibility = csdn_config['visibility']
     if visibility:
-        visibility_input = driver.find_element(By.XPATH,f'//div[@class="switch-box"]//label[contains(text(),"{visibility}")]')
-        parent_element = visibility_input.find_element(By.XPATH, '..')
-        parent_element.click()
+        try:
+            visibility_input = driver.find_element(By.XPATH,f'//div[@class="switch-box"]//label[contains(text(),"{visibility}")]')
+            parent_element = visibility_input.find_element(By.XPATH, '..')
+            parent_element.click()
+        except:
+            pass
 
     # 发布
     if auto_publish:

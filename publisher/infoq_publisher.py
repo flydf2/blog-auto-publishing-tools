@@ -27,9 +27,6 @@ def infoq_publisher(driver,content=None):
     front_matter = parse_front_matter(common_config['content'])
     auto_publish = common_config['auto_publish']
 
-    # 打开新标签页并切换到新标签页
-    driver.switch_to.new_window('tab')
-
     # 浏览器实例现在可以被重用，进行你的自动化操作
     driver.get(infoq_config['site'])
     time.sleep(2)  # 等待2秒

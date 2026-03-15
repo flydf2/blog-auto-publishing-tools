@@ -27,26 +27,59 @@ def juejin_publisher(driver,content=None):
 
     auto_publish = common_config['auto_publish']
 
-    # 打开新标签页并切换到新标签页
-    driver.switch_to.new_window('tab')
-
     # 浏览器实例现在可以被重用，进行你的自动化操作
     driver.get(juejin_config['site'])
     time.sleep(2)  # 等待2秒
 
     # 设置等待
-    wait = WebDriverWait(driver, 5)
+    wait = WebDriverWait(driver, 30)  # 增加等待时间到30秒
 
     # 写文章按钮
     wait_login(driver, By.CLASS_NAME, 'send-button')
-    write_btn = driver.find_element(By.CLASS_NAME, 'send-button')
-    write_btn.click()
-    time.sleep(2)  # 等待3秒
+    
+    # 检查当前页面是否是创作者中心
+    if 'creator/home' in driver.current_url:
+        print("当前在创作者中心页面，寻找写文章按钮...")
+        # 尝试找到写文章按钮
+        try:
+            # 尝试通过class定位
+            write_btn = driver.find_element(By.CLASS_NAME, 'send-button')
+            print("找到写文章按钮")
+            write_btn.click()
+            time.sleep(5)  # 增加等待时间到5秒
+        except Exception as e:
+            print(f"在创作者中心页面找不到写文章按钮: {e}")
+            # 尝试直接导航到写文章页面
+            print("尝试直接导航到写文章页面...")
+            driver.get("https://juejin.cn/edit")
+            time.sleep(5)  # 等待页面加载
+    else:
+        # 直接寻找写文章按钮
+        write_btn = driver.find_element(By.CLASS_NAME, 'send-button')
+        write_btn.click()
+        time.sleep(5)  # 增加等待时间到5秒
 
-    # 切换到新的tab
-    driver.switch_to.window(driver.window_handles[-1])
-    # 等待新标签页完成加载内容
-    wait.until(EC.presence_of_element_located((By.XPATH, '//input[@placeholder="输入文章标题..."]')))
+    # 等待页面加载完成
+    try:
+        print("等待文章标题输入框加载...")
+        # 使用class定位，根据用户提供的HTML结构
+        wait.until(EC.presence_of_element_located((By.CLASS_NAME, 'title-input')))
+        print("文章标题输入框加载完成")
+    except Exception as e:
+        print(f"等待标题输入框时出错: {e}")
+        print("当前页面URL:", driver.current_url)
+        print("当前页面标题:", driver.title)
+        # 尝试直接导航到写文章页面
+        print("尝试直接导航到写文章页面...")
+        driver.get("https://juejin.cn/edit")
+        time.sleep(5)
+        # 再次尝试定位
+        try:
+            wait.until(EC.presence_of_element_located((By.CLASS_NAME, 'title-input')))
+            print("通过直接导航成功找到标题输入框")
+        except Exception as e2:
+            print(f"所有定位方式都失败: {e2}")
+            raise
 
     # 文章内容
     file_content = read_file_with_footer(common_config['content'])

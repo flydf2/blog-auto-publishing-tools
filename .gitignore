@@ -3,3 +3,8 @@
 __pycache__/
 last_published.txt
 config/common.yaml
+chromedriver-*
+geckodriver-*
+user_data/
+*.zip
+*.tar.gz
