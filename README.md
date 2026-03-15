@@ -330,5 +330,11 @@ linux下面执行： setup.sh
 
 [一键自动化博客发布工具,用过的人都说好(腾讯云篇)](https://www.flydean.com/blog/projects/011-auto-blog-publish-tool-txcloud)
 
+## 关于我
+
+可扫描下方二维码，添加我微信或关注公众号，添加好友请备注 **`飞我`**
+
+| <img src="https://tools.eluup.com/eluup.png" width="600px" align="left"/> |
+| ------------------------------------------------------------ |
 
 
